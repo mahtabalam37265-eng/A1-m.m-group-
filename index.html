@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17251d">
+<title>M.M GROUP | Digital Menu</title>
+<style>
+:root{--green:#173b2a;--lime:#d9f36a;--cream:#fffaf0;--ink:#1d241f;--muted:#68736b}
+*{box-sizing:border-box}body{margin:0;background:#f3f5ef;color:var(--ink);font-family:Arial,"Noto Sans Devanagari",sans-serif}
+header{background:var(--green);color:white;padding:26px 18px 30px;border-radius:0 0 26px 26px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:25px;font-weight:800;letter-spacing:.4px}.tag{font-size:12px;color:#dce8dc;margin-top:5px}
+.admin-link{background:#ffffff1c;border:1px solid #ffffff55;color:white;padding:9px 12px;border-radius:20px;font-size:12px}
+main{max-width:560px;margin:auto;padding:18px}.intro{background:var(--cream);border-radius:18px;padding:18px;margin-top:-8px;box-shadow:0 5px 20px #12220d0c}
+h1{font-size:22px;margin:0 0 7px}.sub{color:var(--muted);font-size:13px;line-height:1.5}
+h2{font-size:18px;margin:24px 2px 12px}.items{display:grid;gap:11px}.item{background:white;border:1px solid #e6eae2;border-radius:16px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.item-name{font-weight:700;font-size:16px}.price{font-weight:800;color:var(--green);margin-top:5px}.qty{display:flex;align-items:center;gap:10px}.qty button{width:32px;height:32px;border:0;border-radius:50%;background:#eaf1e5;color:var(--green);font-size:20px}.qty span{min-width:14px;text-align:center;font-weight:700}
+.order{position:sticky;bottom:10px;background:var(--green);color:white;border:0;border-radius:15px;width:100%;padding:16px;font-weight:700;font-size:16px;margin:18px 0 8px;box-shadow:0 8px 25px #173b2a35}
+.note{text-align:center;color:var(--muted);font-size:11px;margin:10px 0 22px}
+.panel{display:none;background:white;border-radius:18px;padding:17px;margin-top:18px;border:1px solid #e2e8df}
+input{width:100%;padding:12px;border:1px solid #cfd8cd;border-radius:10px;font-size:15px;margin:7px 0 12px}
+.action{border:0;background:var(--green);color:white;padding:11px 14px;border-radius:10px;font-weight:700}.secondary{background:#eaf1e5;color:var(--green)}
+.adminrow{display:grid;grid-template-columns:1fr 95px 58px;gap:7px;align-items:center;margin:9px 0}.adminrow input{margin:0;min-width:0;padding:10px}.small{font-size:12px;color:var(--muted);line-height:1.5}
+footer{text-align:center;color:#7b867d;font-size:11px;padding:10px 0 28px}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">M.M GROUP</div><div class="tag">DIGITAL MENU · FRESH & TASTY</div></div><button class="admin-link" onclick="showAdmin()">Admin Login</button></div></header>
+<main>
+<section class="intro"><h1>आज का मेन्यू</h1><div class="sub">अपना पसंदीदा सामान चुनें और WhatsApp पर ऑर्डर भेजें।</div></section>
+<h2>मेन्यू और रेट</h2>
+<div class="items" id="items"></div>
+<button class="order" onclick="sendOrder()">WhatsApp पर ऑर्डर करें →</button>
+<div class="note">ऑर्डर WhatsApp पर भेजने से पहले आप उसे देख और बदल सकते हैं।</div>
+
+<section class="panel" id="admin">
+  <h2 style="margin-top:2px">Admin Panel</h2>
+  <div id="loginBox"><div class="small">मेन्यू बदलने के लिए Admin पासवर्ड डालें।</div>
+  <input id="pass" type="password" placeholder="Admin password">
+  <button class="action" onclick="login()">Login</button>
+  <div class="small" style="margin-top:10px">डेमो पासवर्ड: 2468 (लाइव वेबसाइट पर इसे सुरक्षित लॉगिन से बदलना जरूरी है।)</div></div>
+  <div id="editBox" style="display:none">
+    <div class="small">आइटम का नाम और रेट बदलें। नया आइटम जोड़ने के लिए नीचे खाली पंक्ति भरें। फिर Save दबाएँ।</div>
+    <div id="editor"></div>
+    <button class="action secondary" onclick="addRow()">+ नया आइटम</button>
+    <button class="action" onclick="saveMenu()" style="margin-left:6px">Save Menu</button>
+    <p class="small" id="saveMsg"></p>
+    <button class="action secondary" onclick="logout()">Logout</button>
+  </div>
+</section>
+<footer>M.M GROUP · WhatsApp Order Menu</footer>
+</main>
+<script>
+const WA_NUMBER="919326167142";
+const defaults=[{name:"वड़ा पाव",price:20},{name:"चाय",price:10}];
+let menu=loadMenu(), quantities={};
+function loadMenu(){try{return JSON.parse(localStorage.getItem("mmgroup_menu"))||defaults}catch(e){return defaults}}
+function render(){
+ const host=document.getElementById("items");host.innerHTML="";
+ menu.forEach((it,i)=>{quantities[i]=quantities[i]||0;const d=document.createElement("div");d.className="item";
+ d.innerHTML=`<div><div class="item-name"></div><div class="price"></div></div><div class="qty"><button aria-label="कम करें">−</button><span>${quantities[i]}</span><button aria-label="बढ़ाएँ">+</button></div>`;
+ d.querySelector(".item-name").textContent=it.name;d.querySelector(".price").textContent="₹"+it.price;
+ const b=d.querySelectorAll("button");b[0].onclick=()=>{quantities[i]=Math.max(0,quantities[i]-1);render()};b[1].onclick=()=>{quantities[i]++;render()};host.appendChild(d);
+ });
+}
+function sendOrder(){
+ const chosen=menu.map((x,i)=>({...x,qty:quantities[i]||0})).filter(x=>x.qty>0);
+ if(!chosen.length){alert("कृपया पहले मेन्यू से सामान चुनें।");return}
+ let total=0;let msg="Namaste M.M GROUP! Mujhe ye order karna hai:%0A";
+ chosen.forEach(x=>{let line=x.qty*x.price;total+=line;msg+=encodeURIComponent(x.name)+" × "+x.qty+" = ₹"+line+"%0A"});
+ msg+="Total = ₹"+total;
+ window.open("https://wa.me/"+WA_NUMBER+"?text="+msg,"_blank");
+}
+function showAdmin(){document.getElementById("admin").style.display="block";document.getElementById("admin").scrollIntoView({behavior:"smooth"})}
+function login(){if(document.getElementById("pass").value==="2468"){document.getElementById("loginBox").style.display="none";document.getElementById("editBox").style.display="block";buildEditor()}else alert("पासवर्ड सही नहीं है।")}
+function buildEditor(){const e=document.getElementById("editor");e.innerHTML="";menu.forEach(x=>makeRow(x.name,x.price))}
+function makeRow(name="",price=""){const r=document.createElement("div");r.className="adminrow";const n=document.createElement("input");n.placeholder="आइटम";n.value=name;const p=document.createElement("input");p.type="number";p.min="0";p.placeholder="रेट ₹";p.value=price;const del=document.createElement("button");del.className="action secondary";del.textContent="हटाएँ";del.onclick=()=>r.remove();r.append(n,p,del);document.getElementById("editor").appendChild(r)}
+function addRow(){makeRow("","")}
+function saveMenu(){const rows=[...document.querySelectorAll(".adminrow")];const next=[];for(const r of rows){const name=r.children[0].value.trim(),price=Number(r.children[1].value);if(name&&Number.isFinite(price)&&price>=0)next.push({name,price})}
+ if(!next.length){alert("कम से कम एक सही आइटम रखें।");return}menu=next;quantities={};localStorage.setItem("mmgroup_menu",JSON.stringify(menu));render();document.getElementById("saveMsg").textContent="मेन्यू इस मोबाइल के ब्राउज़र में सेव हो गया।"}
+function logout(){document.getElementById("loginBox").style.display="block";document.getElementById("editBox").style.display="none";document.getElementById("pass").value=""}
+render();
+</script>
+</body></html>
