@@ -30,8 +30,14 @@ footer{text-align:center;color:#7b867d;font-size:11px;padding:10px 0 28px}
 <section class="intro"><h1>आज का मेन्यू</h1><div class="sub">अपना पसंदीदा सामान चुनें और WhatsApp पर ऑर्डर भेजें।</div></section>
 <h2>मेन्यू और रेट</h2>
 <div class="items" id="items"></div>
+<section class="intro" style="margin-top:16px;padding:14px">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800">
+    <span>कुल बिल</span><span id="grandTotal">₹0</span>
+  </div>
+</section>
 <button class="order" onclick="sendOrder()">WhatsApp पर ऑर्डर करें →</button>
-<div class="note">ऑर्डर WhatsApp पर भेजने से पहले आप उसे देख और बदल सकते हैं।</div>
+<button class="order" style="background:#d9f36a;color:#173b2a;margin-top:0" onclick="payNow()">UPI से पेमेंट करें</button>
+<div class="note">पहले सामान चुनें। WhatsApp पर ऑर्डर भेजें और UPI से पेमेंट करें। पेमेंट सफल होने की पुष्टि अपने UPI ऐप में जरूर देखें।</div>
 
 <section class="panel" id="admin">
   <h2 style="margin-top:2px">Admin Panel</h2>
@@ -52,9 +58,18 @@ footer{text-align:center;color:#7b867d;font-size:11px;padding:10px 0 28px}
 </main>
 <script>
 const WA_NUMBER="919326167142";
+const UPI_ID="mahtabalam37265-3@oksbi";
+const UPI_NAME="M.M GROUP";
 const defaults=[{name:"वड़ा पाव",price:20},{name:"चाय",price:10}];
 let menu=loadMenu(), quantities={};
 function loadMenu(){try{return JSON.parse(localStorage.getItem("mmgroup_menu"))||defaults}catch(e){return defaults}}
+function getTotal(){
+ return menu.reduce((sum,it,i)=>sum+(Number(it.price)||0)*(quantities[i]||0),0);
+}
+function updateTotal(){
+ const el=document.getElementById("grandTotal");
+ if(el) el.textContent="₹"+getTotal();
+}
 function render(){
  const host=document.getElementById("items");host.innerHTML="";
  menu.forEach((it,i)=>{quantities[i]=quantities[i]||0;const d=document.createElement("div");d.className="item";
@@ -62,6 +77,7 @@ function render(){
  d.querySelector(".item-name").textContent=it.name;d.querySelector(".price").textContent="₹"+it.price;
  const b=d.querySelectorAll("button");b[0].onclick=()=>{quantities[i]=Math.max(0,quantities[i]-1);render()};b[1].onclick=()=>{quantities[i]++;render()};host.appendChild(d);
  });
+ updateTotal();
 }
 function sendOrder(){
  const chosen=menu.map((x,i)=>({...x,qty:quantities[i]||0})).filter(x=>x.qty>0);
@@ -70,6 +86,14 @@ function sendOrder(){
  chosen.forEach(x=>{let line=x.qty*x.price;total+=line;msg+=encodeURIComponent(x.name)+" × "+x.qty+" = ₹"+line+"%0A"});
  msg+="Total = ₹"+total;
  window.open("https://wa.me/"+WA_NUMBER+"?text="+msg,"_blank");
+}
+function payNow(){
+ const chosen=menu.filter((x,i)=>(quantities[i]||0)>0);
+ const total=getTotal();
+ if(!chosen.length || total<=0){alert("कृपया पहले मेन्यू से सामान चुनें।");return}
+ const note=chosen.map((x,i)=>x.name+" x "+(quantities[menu.indexOf(x)]||0)).join(", ");
+ const upiUrl="upi://pay?pa="+encodeURIComponent(UPI_ID)+"&pn="+encodeURIComponent(UPI_NAME)+"&am="+encodeURIComponent(total.toFixed(2))+"&cu=INR&tn="+encodeURIComponent("M.M GROUP order: "+note);
+ window.location.href=upiUrl;
 }
 function showAdmin(){document.getElementById("admin").style.display="block";document.getElementById("admin").scrollIntoView({behavior:"smooth"})}
 function login(){if(document.getElementById("pass").value==="2468"){document.getElementById("loginBox").style.display="none";document.getElementById("editBox").style.display="block";buildEditor()}else alert("पासवर्ड सही नहीं है।")}
